@@ -1,0 +1,223 @@
+/* VOICE work tool: a game engine's GUI workbench, calm chrome so the game screen does the talking
+   IDEA the 2D view of a level editor (Godot / Unity): toolbox, stage, inspector
+   PICTURE the game screen itself, large and centred, with the GUI drawn on it as pygame_gui will
+   COLOUR graphite ground, steel panels, cobalt for selection, green for live test mode
+   TYPE Inter for chrome, Fira Code for code, Noto Sans on the stage (pygame_gui's own font)
+   LAYOUT tools 236px | stage | inspector 340px; under 900px the stage comes first, panels stack below */
+:root{color-scheme:light dark;--bg:light-dark(#e6e8ec,#111317);--panel:light-dark(#ffffff,#1a1d23);--panel2:light-dark(#f3f4f7,#21252c);--line:light-dark(#d8dbe1,#2c313a);--ink:light-dark(#1a1d23,#e7eaef);--muted:light-dark(#5d6471,#9aa3b0);--accent:#3b6cff;--accent2:light-dark(#e8eeff,#1d2a4d);--live:#1fa463;--danger:#e5484d;--backdrop:light-dark(#d3d6dc,#0b0c0f);--code:light-dark(#f6f7f9,#14171c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app{display:grid;grid-template-columns:236px minmax(0,1fr) 340px;grid-template-rows:52px minmax(0,1fr);grid-template-areas:"top top top" "left center right";height:100%}
+.top{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;white-space:nowrap}
+.brand svg{width:24px;height:24px;color:var(--accent)}
+.brand .f{fill:var(--accent);stroke:none}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:thin;padding:4px 0}
+.tab{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid transparent;background:none;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tab:hover{background:var(--panel2)}
+.tab.on{background:var(--accent2);color:var(--ink);border-color:color-mix(in srgb,var(--accent) 35%,transparent);font-weight:600}
+.tab .vm{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--panel2);color:var(--muted);font-weight:500}
+.tab.add{color:var(--accent);font-weight:600}
+.tab.hiddenGui{opacity:.55}
+.actions{display:flex;gap:6px;align-items:center}
+.b,.ib{border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.b{padding:0 12px;font-weight:500;white-space:nowrap}
+.ib{width:34px;padding:0;font-size:16px}
+.ib svg,.b svg{width:16px;height:16px}
+.b:hover,.ib:hover{background:var(--panel2)}
+.b:focus-visible,.ib:focus-visible,.tab:focus-visible,.tool:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.b.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.b.primary:hover{background:#2f5ae0}
+.b.live[aria-pressed=true]{background:var(--live);border-color:var(--live);color:#fff}
+.b.danger{color:var(--danger)}
+.b.sm{min-height:28px;padding:0 8px;font-size:12px}
+.left{grid-area:left;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);overflow:hidden}
+.box{padding:12px;border-bottom:1px solid var(--line)}
+.box.grow{flex:1;overflow:auto;border-bottom:0}
+h2{font-size:12px;font-weight:600;margin:0 0 8px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-weight:400;font-size:11px}
+.toolbox{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tool{min-height:36px;line-height:1.2;display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);cursor:grab;text-align:left;font-size:12px}
+.tool:hover{border-color:var(--accent);background:var(--accent2)}
+.tool svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.layers{display:flex;flex-direction:column;gap:1px}
+.lay{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;user-select:none;border:1px solid transparent}
+.lay:hover{background:var(--panel2)}
+.lay.on{background:var(--accent2);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.lay.dropin{outline:2px dashed var(--accent)}
+.lay.dropbefore{box-shadow:inset 0 2px 0 var(--accent)}
+.lay svg{width:15px;height:15px;flex:none;color:var(--muted)}
+.lay .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Fira Code",ui-monospace,monospace;font-size:12px}
+.lay .t{color:var(--muted);font-size:11px}
+.lay button{border:0;background:none;padding:2px;cursor:pointer;color:var(--muted);opacity:.5;display:flex}
+.lay button.act{opacity:1;color:var(--accent)}
+.lay button:hover{opacity:1}
+.empty{color:var(--muted);padding:8px 4px;font-size:12px}
+.center{grid-area:center;display:flex;flex-direction:column;overflow:hidden}
+.stagebar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px}
+.stagebar select,.stagebar input{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:3px 6px}
+.sel{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.tg{display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--muted)}
+.n3{width:52px}
+.rc input{width:64px}
+.grp{display:flex;align-items:center;gap:2px}
+.grp .ib{width:28px;min-height:28px}
+.zt{border:0;background:none;cursor:pointer;min-width:48px;font-variant-numeric:tabular-nums}
+.viewport{flex:1;overflow:auto;background-color:var(--backdrop);background-image:radial-gradient(color-mix(in srgb,var(--ink) 12%,transparent) 1px,transparent 1px);background-size:16px 16px;position:relative}
+.sizer{position:relative;margin:40px}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 2px 0 rgba(0,0,0,.25),0 18px 50px rgba(0,0,0,.35);font-family:"Noto Sans",sans-serif;overflow:hidden}
+.gamebg,.grid,.ghost,.root,.overlay{position:absolute;inset:0}
+.gamebg{background-size:cover;background-position:center}
+.grid{pointer-events:none}
+.ghost{pointer-events:none;opacity:.28;filter:grayscale(.6)}
+.overlay{pointer-events:none}
+.status span{flex:none}
+.status{padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;gap:16px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+/* éléments sur la scène */
+.el{position:absolute;user-select:none}
+.el>.vis{position:absolute;inset:0;display:flex;overflow:hidden;line-height:1.25;white-space:pre}
+.el>.content{position:absolute}
+.el.lockd{cursor:default}
+.root .el{cursor:move}
+.el.hid{opacity:.35;outline:1px dashed rgba(255,255,255,.5)}
+.el.edhid{display:none}
+.win-title{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap}
+.win-close{position:absolute;right:0;top:0;display:flex;align-items:center;justify-content:center}
+.preview .root .el{cursor:default}
+.preview .overlay{display:none}
+.selbox{position:absolute;border:1.5px solid var(--accent);pointer-events:none}
+.selbox.multi{border-style:dashed}
+.selbox .tagname{position:absolute;left:-1.5px;bottom:100%;background:var(--accent);color:#fff;font:600 11px/1.6 Inter,sans-serif;padding:0 6px;border-radius:4px 4px 0 0;white-space:nowrap}
+.hdl{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--accent);border-radius:2px;pointer-events:auto}
+.guide{position:absolute;background:#ff3d7f;pointer-events:none}
+.band{position:absolute;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.hoverbox{position:absolute;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);pointer-events:none}
+.dropTarget{outline:2px dashed #ffd166;outline-offset:-2px}
+/* inspecteur */
+.right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+.itabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.itab{flex:1;padding:11px 6px;border:0;background:none;cursor:pointer;color:var(--muted);font-weight:500;border-bottom:2px solid transparent}
+.itab.on{color:var(--ink);border-bottom-color:var(--accent)}
+.ibody{padding:12px;display:flex;flex-direction:column;gap:14px}
+.ihead{display:flex;align-items:center;gap:8px}
+.ihead svg{width:22px;height:22px;color:var(--accent);flex:none}
+.ihead .ty{font-weight:600;font-size:14px}
+.ihead .py{color:var(--muted);font-family:"Fira Code",monospace;font-size:11px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+legend{font-weight:600;font-size:12px;padding:0 4px}
+.f{display:flex;flex-direction:column;gap:3px}
+.f.full{grid-column:1/-1}
+.f>span{color:var(--muted);font-size:11.5px;display:flex;justify-content:space-between;gap:6px}
+.f input[type=text],.f input[type=number],.f select,.f textarea,.cf .hex{width:100%;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:5px 7px;min-height:30px}
+.f textarea{resize:vertical;min-height:64px;font-family:"Fira Code",ui-monospace,monospace;font-size:12px;line-height:1.5;tab-size:4;white-space:pre}
+.f textarea.code{min-height:90px;background:var(--code)}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row.wide{grid-column:1/-1}
+.hint{color:var(--muted);font-size:11.5px;grid-column:1/-1;margin:0}
+.hint code,.mbody code{font-family:"Fira Code",monospace;font-size:11.5px;background:var(--panel2);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+.anch{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.anch button{border:1px solid var(--line);background:var(--panel2);border-radius:5px;padding:4px 0;cursor:pointer;font-size:11px}
+.anch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.algn{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;grid-column:1/-1}
+.algn button{border:1px solid var(--line);background:var(--panel2);border-radius:6px;min-height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.algn svg{width:16px;height:16px}
+.algn button:hover{border-color:var(--accent)}
+/* champ couleur */
+.cf{display:flex;gap:4px;align-items:center}
+.sw{width:30px;height:30px;flex:none;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/10px 10px;position:relative;overflow:hidden;padding:0}
+.sw i{position:absolute;inset:0}
+.cf .hex{font-family:"Fira Code",monospace;font-size:11.5px}
+.cf .hex.inh{color:var(--muted);font-style:italic}
+.cf .x{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px 4px;font-size:14px}
+.picker{position:fixed;z-index:60;width:264px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.35);padding:12px;display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none!important}
+.picker .pv{height:44px;border-radius:8px;border:1px solid var(--line);background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/12px 12px;position:relative;overflow:hidden}
+.picker .pv i{position:absolute;inset:0}
+.picker .stops{display:flex;flex-direction:column;gap:6px}
+.picker .stop{display:flex;gap:6px;align-items:center}
+.picker input[type=color]{width:38px;height:30px;border:1px solid var(--line);border-radius:6px;padding:0;background:none;cursor:pointer}
+.picker input[type=range]{flex:1;accent-color:var(--accent)}
+.picker .al{width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.pal button{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);cursor:pointer;padding:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--panel2);padding:5px;cursor:pointer;font-size:12px}
+.seg button.on{background:var(--accent);color:#fff}
+/* modale */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:14px;width:min(1180px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid var(--line)}
+.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sheet>header h2{font-size:16px;color:var(--ink);margin:0}
+.mbody{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px;font-size:13.5px}
+.mbody p{margin:0;max-width:72ch}
+.cols{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.opts{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+.radio{display:flex;flex-direction:column;gap:4px}
+.radio label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.radio label:has(input:checked){border-color:var(--accent);background:var(--accent2)}
+.radio b{display:block;font-weight:600}
+.radio small{color:var(--muted)}
+.implist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.implist li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.implist small,.implist span{color:var(--muted);font-size:12px}
+.codearea{width:100%;font:12px/1.45 'Fira Code',monospace;tab-size:4;white-space:pre;resize:vertical}
+.ftabs{display:flex;gap:4px;flex-wrap:wrap}
+.ftabs button{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:5px 10px;cursor:pointer;font-family:"Fira Code",monospace;font-size:12px}
+.ftabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;max-height:58vh;font:12.5px/1.55 "Fira Code",ui-monospace,monospace;tab-size:4}
+.k{color:light-dark(#8a3ffc,#c39bff)}.s{color:light-dark(#0a7a4a,#7ee0a8)}.c{color:light-dark(#7a8290,#7d8694);font-style:italic}.n{color:light-dark(#b4540a,#ffb86b)}.fn{color:light-dark(#2457d6,#8ab4ff)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.preset{border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:var(--panel2);display:flex;flex-direction:column;gap:6px;text-align:left}
+.preset:hover{border-color:var(--accent)}
+.preset .sws{display:flex;height:22px;border-radius:5px;overflow:hidden}
+.preset .sws i{flex:1}
+.tlist{display:flex;flex-direction:column;gap:2px}
+.tlist button{text-align:left;border:1px solid transparent;background:none;border-radius:7px;padding:6px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.tlist button.on{background:var(--accent2);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.tlist button:hover{background:var(--panel2)}
+.tlist .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);align-self:center}
+.toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:70;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:9px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:tin .18s ease-out}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+.kbd{font-family:"Fira Code",monospace;font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel2);white-space:nowrap}
+.keycap{min-width:90px}
+.keycap.wait{border-color:var(--accent);color:var(--accent)}
+.helpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.helpgrid section{border:1px solid var(--line);border-radius:10px;padding:12px}
+.helpgrid h3{margin:0 0 6px;font-size:14px}
+.helpgrid ul{margin:0;padding-left:18px}
+@media (max-width:1100px){#app{grid-template-columns:210px minmax(0,1fr) 300px}.b{padding:0 9px}}
+@media (max-width:900px){
+  body{overflow:auto}
+  html,body{height:auto}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "center" "left" "right";height:auto}
+  .top{flex-wrap:wrap;padding:8px 12px;gap:8px}
+  .tabs{order:3;flex-basis:100%}
+  .actions{flex-wrap:wrap}
+  .center{height:70vh;min-height:420px}
+  .left,.right{border:0;border-top:1px solid var(--line)}
+  .box.grow{max-height:320px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .opts{position:static}
+}
+@media (max-width:600px){
+  .f input[type=text],.f input[type=number],.f select,.f textarea,.cf .hex{font-size:16px}
+  fieldset{grid-template-columns:minmax(0,1fr)}
+  .b{min-height:40px}
+  .brand span{display:none}
+}
+
+/* Glisser fluide : petite transition qui adoucit l'aimantation (désactivée si l'utilisateur préfère moins d'animations) */
+.el.moving,.selbox.moving{transition:left 70ms ease-out,top 70ms ease-out;will-change:left,top}
+body.dragging .root .el{cursor:grabbing}
+#viewport.canpan,#viewport.canpan *{cursor:grab!important}
+#viewport.panning,#viewport.panning *{cursor:grabbing!important;user-select:none}
+@media (prefers-reduced-motion:reduce){.el.moving,.selbox.moving{transition:none}}
